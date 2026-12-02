@@ -72,6 +72,11 @@ fn main() -> ExitCode {
         eprintln!("{}", copy::ERR_NOT_MACOS);
         return ExitCode::from(2);
     }
+    // Under sudo, run as the person who typed it. This only returns when it fails.
+    if let Some((user, err)) = exec::drop_root() {
+        eprintln!("{}", fill(copy::ERR_DROP_ROOT, &[&user, &err.to_string()]));
+        return ExitCode::from(2);
+    }
     let log = exec::open_log();
     let config = match Config::load(cli.config.as_deref()) {
         Ok(c) => c,

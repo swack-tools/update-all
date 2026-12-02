@@ -37,6 +37,46 @@ pub fn home() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("/"))
 }
 
+/// Restarts update-all as the user who ran `sudo`, because Homebrew, Google
+/// Updater, and most app updaters refuse to run as root, and root-owned files
+/// in the home folder break later runs. Updates that need root still use
+/// `sudo` themselves, and the sudo timestamp from the first password covers
+/// them. Returns the user and the error only when the restart fails.
+pub fn drop_root() -> Option<(String, std::io::Error)> {
+    use std::os::unix::process::CommandExt;
+    let user = std::env::var("SUDO_USER").ok()?;
+    if user.is_empty() || user == "root" || !is_root() {
+        return None;
+    }
+    let exe = match std::env::current_exe() {
+        Ok(exe) => exe,
+        Err(e) => return Some((user, e)),
+    };
+    println!(
+        "{}",
+        crate::copy::fill(crate::copy::DROPPING_ROOT, &[&user])
+    );
+    let err = Command::new("/usr/bin/sudo")
+        .args([
+            "-u",
+            &user,
+            "-H",
+            "--preserve-env=PATH,TERM,COLORTERM,NO_COLOR",
+            "--",
+        ])
+        .arg(exe)
+        .args(std::env::args_os().skip(1))
+        .exec();
+    Some((user, err))
+}
+
+fn is_root() -> bool {
+    Command::new("/usr/bin/id")
+        .arg("-u")
+        .output()
+        .is_ok_and(|o| o.stdout.trim_ascii() == b"0")
+}
+
 /// Expands a leading `~/` to the home folder.
 pub fn expand(path: &str) -> PathBuf {
     match path.strip_prefix("~/") {

@@ -130,6 +130,8 @@ Files:
 
     // ---------- run flow ----------
     ERR_NOT_MACOS = "update-all runs only on macOS.";
+    DROPPING_ROOT = "update-all runs as {} instead of root, because Homebrew and app updaters refuse to run as root. It asks for your password when an update needs administrator rights.";
+    ERR_DROP_ROOT = "update-all can't switch from root to {}: {}";
     ERR_CONFIG = "update-all can't read its config file: {}";
     CONTINUING_AFTER_RESTART = "Welcome back. The last run installed updates that needed a restart: {}. Checking for anything that came after them.";
     CHECKING = "Checking for updates";
