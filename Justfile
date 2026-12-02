@@ -7,15 +7,16 @@ help:
     @cargo run --release --quiet -- --help
 
 # Runs update-all with any flags, for example `just run --electron`. With no flags, prints help.
-# Under sudo, it builds and runs as the user who typed `sudo`, and update-all asks for sudo itself.
+# Under sudo, it gives target/ back to the user who typed `sudo`, then builds and runs as that user.
+# update-all asks for sudo itself when an update needs it.
 [positional-arguments]
 run *args:
-    @if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then exec sudo -u "$SUDO_USER" -H --preserve-env=PATH just run "$@"; fi; if [ "$#" -eq 0 ]; then cargo run --release --quiet -- --help; else cargo run --release --quiet -- "$@"; fi
+    @if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then chown -R "$SUDO_USER" target 2>/dev/null; exec sudo -u "$SUDO_USER" -H --preserve-env=PATH just run "$@"; fi; if [ "$#" -eq 0 ]; then cargo run --release --quiet -- --help; else cargo run --release --quiet -- "$@"; fi
 
 # Previews updates without installing anything. Accepts extra flags too.
 [positional-arguments]
 dry-run *args:
-    @if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then exec sudo -u "$SUDO_USER" -H --preserve-env=PATH just dry-run "$@"; fi; cargo run --release --quiet -- --dry-run "$@"
+    @if [ "$(id -u)" = 0 ] && [ -n "${SUDO_USER:-}" ] && [ "$SUDO_USER" != root ]; then chown -R "$SUDO_USER" target 2>/dev/null; exec sudo -u "$SUDO_USER" -H --preserve-env=PATH just dry-run "$@"; fi; cargo run --release --quiet -- --dry-run "$@"
 
 # Runs formatting, clippy, tests, and Vale.
 check: fmt clippy test vale
