@@ -56,6 +56,26 @@ pub fn drop_root() -> Option<(String, std::io::Error)> {
         "{}",
         crate::copy::fill(crate::copy::DROPPING_ROOT, &[&user])
     );
+    // Earlier runs as root left these folders owned by root, which stops the
+    // log and cache from working once update-all runs as the user. On macOS,
+    // sudo keeps HOME, so it still points at the user's home folder.
+    let home = home();
+    if home != Path::new("/var/root") {
+        for dir in [
+            "Library/Logs/update-all",
+            "Library/Caches/update-all",
+            "Library/Application Support/update-all",
+        ] {
+            let path = home.join(dir);
+            if path.exists() {
+                let _ = Command::new("/usr/sbin/chown")
+                    .arg("-R")
+                    .arg(&user)
+                    .arg(&path)
+                    .status();
+            }
+        }
+    }
     let err = Command::new("/usr/bin/sudo")
         .args([
             "-u",
